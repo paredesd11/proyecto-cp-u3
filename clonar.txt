@@ -1,0 +1,87 @@
+# GUÍA DE DESPLIEGUE EN GITHUB
+
+Esta guía te ayudará a subir tu proyecto "ARQUITECTURA MULTI-ETAPA" a GitHub y explica cómo otras personas pueden clonarlo en sus computadoras.
+
+---
+
+## 1. SUBIR TU PROYECTO (Para ti)
+
+### Paso A: Crear Repositorio en GitHub
+1. Ve a [github.com/new](https://github.com/new).
+2. Nombre del repositorio: `arquitectura-multi-etapa`.
+3. Descripción (Opcional): "Sistema de detección de atención con arquitectura multi-etapa en tiempo real".
+4. Selecciona "Public" o "Private".
+5. **IMPORTANTE**: NO marques "Add a README", ni "Add .gitignore", ni licencia. Queremos el repositorio vacío.
+6. Dale a "Create repository".
+
+### Paso B: Inicializar Git en tu computadora
+Abre la terminal en la carpeta principal de tu proyecto (donde está `run_system.py`) y ejecuta:
+
+```powershell
+# 1. Iniciar git
+git init
+
+# 2. Agregar todos los archivos
+git add .
+
+# 3. Guardar cambios (commit)
+git commit -m "Versión inicial: Arquitectura Multi-Etapa completa"
+
+# 4. Conectar con GitHub (reemplaza TU-USUARIO con tu nombre de GitHub)
+git branch -M main
+git remote add origin https://github.com/TU-USUARIO/arquitectura-multi-etapa.git
+
+# 5. Subir código
+git push -u origin main
+```
+
+---
+
+## 2. CLONAR EL PROYECTO (Para otros)
+
+Si le pasas el link a un compañero o profesor, ellos deben seguir estos pasos para hacerlo funcionar en sus máquinas:
+
+### Paso A: Descargar
+Abrir terminal o consola y ejecutar:
+
+```powershell
+git clone https://github.com/TU-USUARIO/arquitectura-multi-etapa.git
+cd arquitectura-multi-etapa
+```
+
+### Paso B: Configuración Automática (Recomendada)
+Hemos simplificado todo. Solo necesitan tener Python y Node.js instalados.
+
+1. **Crear entorno virtual** (solo la primera vez):
+   ```powershell
+   python -m venv .venv
+   ```
+
+2. **Activar entorno**:
+   ```powershell
+   .venv\Scripts\Activate
+   ```
+
+3. **Ejecutar script de instalación rápida**:
+   (Puedes crear un archivo `install.bat` con esto, o que corran los comandos manuales):
+   ```powershell
+   pip install -r requirements.txt
+   cd frontend
+   npm install
+   cd ..
+   ```
+
+### Paso C: Ejecutar el Sistema
+Una vez instaladas las dependencias, solo deben correr:
+
+```powershell
+python run_system.py
+```
+
+El sistema abrirá automáticamente el backend y el frontend.
+
+---
+
+## NOTAS IMPORTANTES
+
+- **.gitignore**: Asegúrate de que tu archivo `.gitignore` incluya `.venv`, `__pycache__`, `node_modules` y la carpeta `logs/` para no subir archivos basura o pesados al repositorio.

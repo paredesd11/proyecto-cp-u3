@@ -1,0 +1,10 @@
+
+opencv-python
+mediapipe
+numpy
+fastapi
+uvicorn[standard]
+websockets
+scikit-learn
+pydantic
+scipy
