@@ -197,31 +197,39 @@ def processing_process(input_queue, result_queue, stop_event):
                                     pos_right = get_iris_position(right_iris[0], right_eye)
                                     avg_pos = (pos_left + pos_right) / 2.0
                                     
-                                    # Definir rango de atención (ej. 0.4 a 0.6 es centro)
-                                    # Si está entre 0.3 y 0.7, consideramos que mira a pantalla -> Gaze=1.0
-                                    if 0.3 <= avg_pos <= 0.7:
+                                    # Rango más estricto para detección casi inmediata de distracción
+                                    # Si está entre 0.42 y 0.58, consideramos que mira a pantalla
+                                    if 0.42 <= avg_pos <= 0.58:
                                         gaze_score = 1.0
                                     else:
-                                        gaze_score = 0.0
-                                except:
-                                    # Fallback si falla cálculo de iris: Asumir atento si hay cara frontal
+                                        gaze_score = 0.2  # Distraído (valor bajo para detección rápida)
+                                    
+                                    # Logging HABILITADO temporalmente para debugging
+                                    print(f"[GAZE] L:{pos_left:.2f} R:{pos_right:.2f} Avg:{avg_pos:.2f} Score:{gaze_score}")
+                                except Exception as e:
+                                    # Fallback: Si hay rostro detectado, asumir atento
                                     gaze_score = 1.0
+                                    pass  # Silenciar error de gaze fallback
                                 
                                 # Actualizar Clasificador Temporal
                                 if state_classifier:
                                     state_classifier.update(ear_avg, gaze_score)
                                     status = state_classifier.classify()
+                                    # Logging HABILITADO temporalmente
+                                    print(f"[STATUS] EAR:{ear_avg:.3f} Gaze:{gaze_score:.2f} => {status}")
                                 else:
                                     # Fallback a lógica simple antigua si falla carga
                                     if ear_avg < 0.21:
                                         status = "DORMIDO"
                                     else:
                                         status = "ATENTO"
+                                    print(f"[STATUS-SIMPLE] EAR:{ear_avg:.3f} => {status}")
                                 
                                 # Dibujar
-                                try:
-                                    processor.draw_landmarks(frame, results)
-                                except: pass
+                                # DESACTIVADO: No dibujar landmarks en el rostro
+                                # try:
+                                #     processor.draw_landmarks(frame, results)
+                                # except: pass
 
                             else:
                                 # No face by MediaPipe

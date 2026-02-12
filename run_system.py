@@ -12,9 +12,18 @@ def run_system():
     print(f"Root Directory: {root_dir}")
     print(f"Frontend Directory: {frontend_dir}")
 
-    # Determine python executable (use current venv python if available)
-    python_exec = sys.executable
-    print(f"Using Python: {python_exec}")
+    # Determine python executable - ALWAYS use venv if available
+    venv_python = os.path.join(root_dir, '.venv', 'Scripts', 'python.exe')
+    if os.path.exists(venv_python):
+        python_exec = venv_python
+        print(f"Using Python from virtual environment: {python_exec}")
+    else:
+        python_exec = sys.executable
+        print(f"WARNING: Virtual environment not found. Using system Python: {python_exec}")
+        print(f"Please create a virtual environment and install dependencies:")
+        print(f"  python -m venv .venv")
+        print(f"  .venv\\Scripts\\Activate")
+        print(f"  pip install -r requirements.txt")
 
     # Start Backend
     print("[RUNNER] Starting Backend...")
