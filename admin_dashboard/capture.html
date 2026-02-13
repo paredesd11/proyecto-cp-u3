@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Captura de Fotos - Admin ML</title>
+    <link rel="stylesheet" href="css/admin.css">
+    <style>
+        .camera-container {
+            display: flex;
+            gap: 2rem;
+            margin-top: 1rem;
+        }
+
+        .video-section {
+            flex: 1;
+        }
+
+        #video-feed {
+            width: 100%;
+            max-width: 640px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+
+        .controls-section {
+            flex: 0 0 300px;
+        }
+
+        .capture-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .btn-capture {
+            padding: 1.5rem;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-atento {
+            background: #10b981;
+            color: white;
+        }
+
+        .btn-atento:hover {
+            background: #059669;
+        }
+
+        .btn-dormido {
+            background: #ef4444;
+            color: white;
+        }
+
+        .btn-dormido:hover {
+            background: #dc2626;
+        }
+
+        .btn-distraido {
+            background: #f59e0b;
+            color: white;
+        }
+
+        .btn-distraido:hover {
+            background: #d97706;
+        }
+
+        .counters {
+            margin-top: 2rem;
+            background: var(--light);
+            padding: 1rem;
+            border-radius: 8px;
+        }
+
+        .counter-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .counter-item:last-child {
+            border-bottom: none;
+        }
+
+        .flash {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: white;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s;
+            z-index: 9999;
+        }
+
+        .flash.active {
+            opacity: 0.7;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <h1>📸 Captura de Fotos para Entrenamiento</h1>
+            <div>
+                <button onclick="window.location.href='index.html'" class="btn-secondary">← Volver al Dashboard</button>
+                <button id="logout-btn" class="btn-secondary">Cerrar Sesión</button>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="content">
+            <section class="card">
+                <h2>Instrucciones</h2>
+                <p>Usa los botones para capturar fotos de ti mismo en diferentes estados.</p>
+                <ul>
+                    <li><strong>ATENTO:</strong> Mira directamente a la cámara, ojos abiertos</li>
+                    <li><strong>DORMIDO:</strong> Cierra los ojos, inclina la cabeza</li>
+                    <li><strong>DISTRAIDO:</strong> Mira hacia los lados, cabeza girada</li>
+                </ul>
+                <p><em>Recomendación: Captura al menos 30-50 fotos de cada estado</em></p>
+            </section>
+
+            <section class="card">
+                <div class="camera-container">
+                    <!-- Video Feed -->
+                    <div class="video-section">
+                        <video id="video-feed" autoplay playsinline></video>
+                        <canvas id="canvas" style="display: none;"></canvas>
+                    </div>
+
+                    <!-- Controls -->
+                    <div class="controls-section">
+                        <div class="capture-buttons">
+                            <button class="btn-capture btn-atento" onclick="capturePhoto('ATENTO')">
+                                ✓ ATENTO
+                            </button>
+                            <button class="btn-capture btn-dormido" onclick="capturePhoto('DORMIDO')">
+                                ✗ DORMIDO
+                            </button>
+                            <button class="btn-capture btn-distraido" onclick="capturePhoto('DISTRAIDO')">
+                                ⚠ DISTRAIDO
+                            </button>
+                        </div>
+
+                        <div class="counters">
+                            <h3>Fotos Capturadas</h3>
+                            <div class="counter-item">
+                                <span>ATENTO:</span>
+                                <strong id="count-atento">0</strong>
+                            </div>
+                            <div class="counter-item">
+                                <span>DORMIDO:</span>
+                                <strong id="count-dormido">0</strong>
+                            </div>
+                            <div class="counter-item">
+                                <span>DISTRAIDO:</span>
+                                <strong id="count-distraido">0</strong>
+                            </div>
+                            <div class="counter-item">
+                                <span><strong>TOTAL:</strong></span>
+                                <strong id="count-total">0</strong>
+                            </div>
+                        </div>
+
+                        <button onclick="trainFromPhotos()" class="btn-primary" style="margin-top: 1rem; width: 100%;">
+                            🚀 Entrenar Modelo
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Flash effect -->
+    <div class="flash" id="flash"></div>
+
+    <script>
+        const API_URL = 'http://localhost:8001/api';
+        const video = document.getElementById('video-feed');
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+
+        const counts = {
+            'ATENTO': 0,
+            'DORMIDO': 0,
+            'DISTRAIDO': 0
+        };
+
+        // Verificar auth
+        if (!localStorage.getItem('admin_token')) {
+            window.location.href = 'login.html';
+        }
+
+        // Logout
+        document.getElementById('logout-btn').addEventListener('click', () => {
+            localStorage.removeItem('admin_token');
+            window.location.href = 'login.html';
+        });
+
+        // Iniciar cámara
+        async function startCamera() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: {
+                        width: { ideal: 640 },
+                        height: { ideal: 480 }
+                    }
+                });
+                video.srcObject = stream;
+
+                // Ajustar canvas al tamaño del video
+                video.addEventListener('loadedmetadata', () => {
+                    canvas.width = video.videoWidth;
+                    canvas.height = video.videoHeight;
+                });
+
+                console.log('[CAMERA] Cámara iniciada');
+
+                // Cargar contadores existentes
+                await loadCounts();
+            } catch (error) {
+                alert('Error al acceder a la cámara: ' + error.message);
+                console.error(error);
+            }
+        }
+
+        // Cargar contadores
+        async function loadCounts() {
+            try {
+                const response = await fetch(`${API_URL}/training/photo-counts`);
+                if (response.ok) {
+                    const data = await response.json();
+                    counts.ATENTO = data.ATENTO || 0;
+                    counts.DORMIDO = data.DORMIDO || 0;
+                    counts.DISTRAIDO = data.DISTRAIDO || 0;
+                    updateCounters();
+                }
+            } catch (error) {
+                console.log('[INFO] No hay fotos previas');
+            }
+        }
+
+        // Capturar foto
+        async function capturePhoto(state) {
+            // Efecto flash
+            const flash = document.getElementById('flash');
+            flash.classList.add('active');
+            setTimeout(() => flash.classList.remove('active'), 200);
+
+            // Capturar frame del video
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+            // Convertir a blob
+            canvas.toBlob(async (blob) => {
+                const formData = new FormData();
+                formData.append('photo', blob, `${state}_${Date.now()}.jpg`);
+                formData.append('state', state);
+
+                try {
+                    const response = await fetch(`${API_URL}/training/capture-photo`, {
+                        method: 'POST',
+                        body: formData
+                    });
+
+                    if (response.ok) {
+                        counts[state]++;
+                        updateCounters();
+                        console.log(`[CAPTURE] ${state} guardada (${counts[state]} total)`);
+                    } else {
+                        alert('Error guardando foto');
+                    }
+                } catch (error) {
+                    alert('Error: ' + error.message);
+                }
+            }, 'image/jpeg', 0.95);
+        }
+
+        // Actualizar contadores UI
+        function updateCounters() {
+            document.getElementById('count-atento').textContent = counts.ATENTO;
+            document.getElementById('count-dormido').textContent = counts.DORMIDO;
+            document.getElementById('count-distraido').textContent = counts.DISTRAIDO;
+
+            const total = counts.ATENTO + counts.DORMIDO + counts.DISTRAIDO;
+            document.getElementById('count-total').textContent = total;
+        }
+
+        // Entrenar desde fotos
+        async function trainFromPhotos() {
+            const total = counts.ATENTO + counts.DORMIDO + counts.DISTRAIDO;
+
+            if (total < 30) {
+                alert('Necesitas al menos 30 fotos en total. Actual: ' + total);
+                return;
+            }
+
+            if (!confirm(`¿Entrenar modelo con ${total} fotos?`)) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_URL}/training/train-from-photos`, {
+                    method: 'POST'
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    alert('Modelo entrenado exitosamente!\nAccuracy: ' + (data.accuracy * 100).toFixed(2) + '%');
+                    window.location.href = 'index.html';
+                } else {
+                    alert('Error: ' + data.detail);
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+
+        // Iniciar al cargar
+        startCamera();
+    </script>
+</body>
+
+</html>

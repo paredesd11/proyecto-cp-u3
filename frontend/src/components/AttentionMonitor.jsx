@@ -23,8 +23,10 @@ const AttentionMonitor = ({ username, onLogout }) => {
         reconnectInterval: 3000,
     });
 
+    // Actualizar imagen y estado cuando llegan datos del WebSocket
     useEffect(() => {
         if (lastJsonMessage) {
+            console.log('[WS] Mensaje recibido:', lastJsonMessage);
             if (lastJsonMessage.frame) {
                 setImageSrc(`data:image/jpeg;base64,${lastJsonMessage.frame}`);
             }

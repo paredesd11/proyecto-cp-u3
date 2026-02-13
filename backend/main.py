@@ -15,6 +15,11 @@ from capture.video_stream import VideoStream
 # We import FaceMeshProcessor inside the process/function or wrap it to handle import errors
 from utils.metrics import calculate_ear
 import backend.auth as auth
+import warnings
+
+# Suppress warnings for cleaner output
+warnings.filterwarnings("ignore", category=UserWarning, module="sklearn")
+warnings.filterwarnings("ignore", category=UserWarning, module="google.protobuf")
 
 # Global State for Session Management
 manager = None
@@ -85,14 +90,38 @@ def processing_process(input_queue, result_queue, stop_event):
         traceback.print_exc()
         use_ai = False
     
-    # Inicializar clasificador temporal
+    
+    # Inicializar clasificador ML (OBLIGATORIO)
     try:
-        from model.classifier import StateClassifier
-        state_classifier = StateClassifier()
-        print("[PROCESAMIENTO] Clasificador de Estado Temporal inicializado.")
-    except ImportError:
-        print("[PROCESAMIENTO] Advertencia: No se pudo cargar StateClassifier, usando lógica simple.")
-        state_classifier = None
+        import sys
+        sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
+        from ml_system.ml_classifier import MLClassifier
+        
+        ml_classifier = MLClassifier()
+        
+        if not ml_classifier.available:
+            print("\n" + "="*70)
+            print("   ⚠️  ERROR: MODELO ML NO ENCONTRADO")
+            print("="*70)
+            print("\n   El sistema requiere un modelo ML entrenado para funcionar.")
+            print("\n   Por favor, sigue estos pasos:")
+            print("   1. Ejecuta: python run_ml_system.py")
+            print("   2. Login con admin / admin123")
+            print("   3. Captura 30-50 fotos de cada estado (ATENTO, DORMIDO, DISTRAIDO)")
+            print("   4. Haz click en 'Entrenar Modelo'")
+            print("   5. Espera a que termine el entrenamiento")
+            print("   6. Luego ejecuta: python run_system.py")
+            print("\n" + "="*70 + "\n")
+            return  # Terminar proceso si no hay modelo
+        
+        print("[PROCESAMIENTO] ✓ Modelo ML cargado exitosamente.")
+        state_classifier = ml_classifier
+    except Exception as e:
+        print(f"\n[PROCESAMIENTO] ERROR CRÍTICO: No se pudo cargar el clasificador ML.")
+        print(f"Detalles: {e}")
+        print("\nPor favor entrena el modelo primero: python run_ml_system.py")
+        traceback.print_exc()
+        return
 
     # Setup Data Logging
     log_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'logs')
@@ -131,9 +160,7 @@ def processing_process(input_queue, result_queue, stop_event):
                         csv_file = None
                         print(f"[PROCESAMIENTO] Sesión finalizada: {current_user}")
                     current_user = "Unknown"
-                    # Resetear clasificador al terminar sesión
-                    if state_classifier:
-                        state_classifier.buffer.clear()
+                    # El modelo ML no requiere reset de buffer
                     continue
 
             # Handle Video Frame
@@ -205,7 +232,7 @@ def processing_process(input_queue, result_queue, stop_event):
                                         gaze_score = 0.2  # Distraído (valor bajo para detección rápida)
                                     
                                     # Logging HABILITADO temporalmente para debugging
-                                    print(f"[GAZE] L:{pos_left:.2f} R:{pos_right:.2f} Avg:{avg_pos:.2f} Score:{gaze_score}")
+                                    # print(f"[GAZE] L:{pos_left:.2f} R:{pos_right:.2f} Avg:{avg_pos:.2f} Score:{gaze_score}")
                                 except Exception as e:
                                     # Fallback: Si hay rostro detectado, asumir atento
                                     gaze_score = 1.0
@@ -213,17 +240,21 @@ def processing_process(input_queue, result_queue, stop_event):
                                 
                                 # Actualizar Clasificador Temporal
                                 if state_classifier:
-                                    state_classifier.update(ear_avg, gaze_score)
-                                    status = state_classifier.classify()
-                                    # Logging HABILITADO temporalmente
-                                    print(f"[STATUS] EAR:{ear_avg:.3f} Gaze:{gaze_score:.2f} => {status}")
-                                else:
-                                    # Fallback a lógica simple antigua si falla carga
-                                    if ear_avg < 0.21:
+                                    # Usar modelo ML para predecir
+                                    features = [ear_left, ear_right, ear_avg, gaze_score]
+                                    status = state_classifier.predict(features)
+                                    
+                                    # [HEURISTIC] Override ML si los ojos están claramente cerrados
+                                    # Ajustado a 0.25 basado en logs del usuario (valores vistos: 0.21-0.24)
+                                    if ear_avg < 0.25:
                                         status = "DORMIDO"
-                                    else:
-                                        status = "ATENTO"
-                                    print(f"[STATUS-SIMPLE] EAR:{ear_avg:.3f} => {status}")
+                                
+                                    # DEBUG DESACTIVADO PARA LIMPIEZA
+                                    # print(f"[STATUS] EAR:{ear_avg:.3f} Gaze:{gaze_score:.2f} => {status}")
+                                else:
+                                    # No debería llegar aquí ya que el proceso termina si no hay modelo
+                                    status = "ERROR"
+                                    print("[ERROR] No hay clasificador ML disponible")
                                 
                                 # Dibujar
                                 # DESACTIVADO: No dibujar landmarks en el rostro
@@ -257,8 +288,13 @@ def processing_process(input_queue, result_queue, stop_event):
                                     # Si hay cara por Haar, forzamos actualización del buffer con valores "seguros"
                                     # para evitar que el buffer se llene de ceros y marque DORMIDO
                                     if state_classifier:
-                                        state_classifier.update(0.3, 1.0) # EAR sano, Mirada atenta
-                                        status = state_classifier.classify()
+                                        # state_classifier.update(0.3, 1.0) # LEGACY
+                                        # status = state_classifier.classify() # LEGACY
+                                        
+                                        # Usar predicción con valores simulados (Ojos abiertos, Atento)
+                                        dummy_features = [0.3, 0.3, 0.3, 1.0] 
+                                        status = state_classifier.predict(dummy_features)
+                                        
                                         if status == "DORMIDO": status = "ATENTO" # Override si el buffer tenía basura
                                     else:
                                         status = "ATENTO"
@@ -270,7 +306,8 @@ def processing_process(input_queue, result_queue, stop_event):
                                     # El usuario quiere: Distraído si mira fuera.
                                     # No face es lo máximo de "mira fuera".
                                     if state_classifier:
-                                         state_classifier.update(0.0, 0.0)
+                                         # state_classifier.update(0.0, 0.0) # LEGACY - REMOVED
+                                         pass
                         
                     except Exception as e:
                         print(f"[PROCESAMIENTO] Error IA: {e}")

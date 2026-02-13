@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin - ML Training Dashboard</title>
+    <link rel="stylesheet" href="css/admin.css">
+</head>
+
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <h1>🧠 ML Training Dashboard</h1>
+            <button id="logout-btn" class="btn-secondary">Cerrar Sesión</button>
+        </header>
+
+        <!-- Main Content -->
+        <main class="content">
+            <!-- Datasets Section -->
+            <section class="card">
+                <h2>📊 Datasets Disponibles</h2>
+                <div id="datasets-loading" class="loading">Cargando...</div>
+                <div id="datasets-list" class="hidden"></div>
+            </section>
+
+            <!-- Photo Capture Section -->
+            <section class="card">
+                <h2>📸 Captura de Fotos</h2>
+                <p>Captura fotos con tu cámara para entrenar el modelo manualmente</p>
+                <button onclick="window.location.href='capture.html'" class="btn-primary">
+                    📸 Abrir Captura de Fotos
+                </button>
+            </section>
+
+            <!-- Upload Files Section -->
+            <section class="card">
+                <h2>📤 Subir Archivos</h2>
+                <p>Sube archivos CSV o fotos para entrenamiento</p>
+
+                <div style="margin-top: 1rem;">
+                    <h3>Subir CSV</h3>
+                    <input type="file" id="csv-upload" accept=".csv" multiple>
+                    <button onclick="uploadCSV()" class="btn-secondary">📊 Subir CSVs</button>
+                </div>
+
+                <div style="margin-top: 1rem;">
+                    <h3>Subir Fotos</h3>
+                    <select id="photo-state">
+                        <option value="ATENTO">ATENTO</option>
+                        <option value="DORMIDO">DORMIDO</option>
+                        <option value="DISTRAIDO">DISTRAIDO</option>
+                    </select>
+                    <input type="file" id="photo-upload" accept=".jpg,.jpeg,.png" multiple>
+                    <button onclick="uploadPhotos()" class="btn-secondary">🖼️ Subir Fotos</button>
+                </div>
+
+                <div id="upload-status" style="margin-top: 1rem; display: none;"></div>
+            </section>
+
+            <!-- Training Section -->
+            <section class="card">
+                <h2>🚀 Entrenar Modelo</h2>
+                <p>Entrena un modelo Random Forest con los datasets disponibles</p>
+                <button id="train-btn" class="btn-primary">
+                    🚀 Iniciar Entrenamiento
+                </button>
+                <div id="training-status" class="hidden"></div>
+                <div id="training-output" class="output hidden"></div>
+            </section>
+
+            <!-- Metrics Section -->
+            <section class="card">
+                <h2>📈 Métricas del Modelo</h2>
+                <div id="metrics-loading" class="loading">Cargando...</div>
+                <div id="metrics-content" class="hidden"></div>
+            </section>
+
+            <!-- Inference Test Section -->
+            <section class="card">
+                <h2>🧪 Probar Inferencia</h2>
+                <div class="inference-form">
+                    <div class="form-group">
+                        <label>EAR Left:</label>
+                        <input type="number" id="ear-left" step="0.01" value="0.30">
+                    </div>
+                    <div class="form-group">
+                        <label>EAR Right:</label>
+                        <input type="number" id="ear-right" step="0.01" value="0.28">
+                    </div>
+                    <div class="form-group">
+                        <label>EAR Avg:</label>
+                        <input type="number" id="ear-avg" step="0.01" value="0.29">
+                    </div>
+                    <div class="form-group">
+                        <label>Gaze Score:</label>
+                        <input type="number" id="gaze-score" step="0.1" value="0.8">
+                    </div>
+                    <button id="predict-btn" class="btn-primary">Predecir</button>
+                </div>
+                <div id="prediction-result" class="hidden"></div>
+            </section>
+        </main>
+    </div>
+
+    <script src="js/app.js"></script>
+</body>
+
+</html>

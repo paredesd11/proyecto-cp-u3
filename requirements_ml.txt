@@ -1,0 +1,18 @@
+# Dependencias adicionales para sistema ML
+# Instalación: pip install -r requirements_ml.txt
+
+# Backend API
+fastapi>=0.104.0
+uvicorn>=0.24.0
+python-multipart>=0.0.6
+
+# Machine Learning
+scikit-learn>=1.3.0
+joblib>=1.3.0
+matplotlib>=3.7.0
+seaborn>=0.12.0
+pandas>=2.0.0
+
+# Procesamiento de imágenes
+mediapipe>=0.10.0
+opencv-python>=4.8.0

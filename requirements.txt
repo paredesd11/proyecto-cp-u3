@@ -8,3 +8,4 @@ websockets
 scikit-learn
 pydantic
 scipy
+python-multipart

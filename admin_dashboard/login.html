@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Admin Dashboard</title>
+    <link rel="stylesheet" href="css/admin.css">
+</head>
+
+<body class="login-page">
+    <div class="login-container">
+        <div class="login-card">
+            <h1>🔐 Admin Login</h1>
+            <p>Panel de Administración ML</p>
+
+            <form id="login-form">
+                <div class="form-group">
+                    <label for="username">Usuario:</label>
+                    <input type="text" id="username" placeholder="admin" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Contraseña:</label>
+                    <input type="password" id="password" placeholder="••••••" required>
+                </div>
+
+                <button type="submit" class="btn-primary btn-block">
+                    Iniciar Sesión
+                </button>
+            </form>
+
+            <div id="error-message" class="error hidden"></div>
+
+            <div class="login-footer">
+                <small>Credenciales por defecto: admin / admin123</small>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:8001/api';
+
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const errorDiv = document.getElementById('error-message');
+
+            try {
+                const response = await fetch(`${API_URL}/auth/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    // Guardar token
+                    localStorage.setItem('admin_token', data.token);
+                    localStorage.setItem('admin_role', data.role);
+
+                    // Redirigir al dashboard
+                    window.location.href = 'index.html';
+                } else {
+                    errorDiv.textContent = data.detail || 'Error en login';
+                    errorDiv.classList.remove('hidden');
+                }
+            } catch (error) {
+                errorDiv.textContent = 'Error conectando al servidor: ' + error.message;
+                errorDiv.classList.remove('hidden');
+            }
+        });
+
+        // Verificar si ya está logueado
+        if (localStorage.getItem('admin_token')) {
+            window.location.href = 'index.html';
+        }
+    </script>
+</body>
+
+</html>

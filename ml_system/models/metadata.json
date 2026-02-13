@@ -1,0 +1,85 @@
+{
+  "trained_at": "2026-02-12T23:57:34.157785",
+  "model_type": "RandomForestClassifier",
+  "accuracy": 0.9477500533162722,
+  "classification_report": {
+    "ATENTO": {
+      "precision": 0.951409978308026,
+      "recall": 0.9952348536419333,
+      "f1-score": 0.9728291005877786,
+      "support": 4407.0
+    },
+    "CALIBRANDO": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1-score": 0.0,
+      "support": 19.0
+    },
+    "DISTRAIDO": {
+      "precision": 0.7236842105263158,
+      "recall": 0.4074074074074074,
+      "f1-score": 0.5213270142180095,
+      "support": 135.0
+    },
+    "DORMIDO": {
+      "precision": 1.0,
+      "recall": 0.0234375,
+      "f1-score": 0.04580152671755725,
+      "support": 128.0
+    },
+    "accuracy": 0.9477500533162722,
+    "macro avg": {
+      "precision": 0.6687735472085854,
+      "recall": 0.3565199402623352,
+      "f1-score": 0.3849894103808364,
+      "support": 4689.0
+    },
+    "weighted avg": {
+      "precision": 0.9423248331892776,
+      "recall": 0.9477500533162722,
+      "f1-score": 0.9305821259606778,
+      "support": 4689.0
+    }
+  },
+  "confusion_matrix": [
+    [
+      4386,
+      0,
+      21,
+      0
+    ],
+    [
+      19,
+      0,
+      0,
+      0
+    ],
+    [
+      80,
+      0,
+      55,
+      0
+    ],
+    [
+      125,
+      0,
+      0,
+      3
+    ]
+  ],
+  "feature_importance": {
+    "EAR_Left": 0.3945455111205241,
+    "EAR_Right": 0.30577591360636175,
+    "EAR_Avg": 0.29967857527311426,
+    "GazeScore": 0.0
+  },
+  "hyperparameters": {
+    "n_estimators": 100,
+    "max_depth": 10,
+    "min_samples_split": 5,
+    "min_samples_leaf": 2,
+    "random_state": 42
+  },
+  "train_size": 18753,
+  "test_size": 4689
+}

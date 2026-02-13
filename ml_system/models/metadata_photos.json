@@ -1,0 +1,12 @@
+{
+  "trained_at": "2026-02-12T23:57:28.725079",
+  "model_type": "RandomForestClassifier (from photos)",
+  "accuracy": 0.9047619047619048,
+  "train_size": 166,
+  "test_size": 42,
+  "classes": [
+    "ATENTO",
+    "DISTRAIDO",
+    "DORMIDO"
+  ]
+}
